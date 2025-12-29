@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Match Tracker Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #222222;
+            --card-bg: #333333;
+            --primary-color: #2ecc71; /* Verde standard, non neon */
+            --danger-color: #e74c3c; /* Rosso standard, non neon */
+            --text-white: #eeeeee;
+            --gray: #bdc3c7;
+            --input-bg: #444444;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Anton', sans-serif;
+            letter-spacing: 1px;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            margin: 0;
+            padding: 20px;
+            color: var(--text-white);
+            /* Sfondo uniforme scuro */
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 8px; /* Arrotondamento standard */
+            border-top: 4px solid var(--primary-color);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3); /* Ombra semplice */
+        }
+
+        h1, h2 { 
+            text-align: center; 
+            text-transform: uppercase;
+            margin-top: 0;
+            color: var(--text-white); /* Testo bianco pulito */
+        }
+        
+        .hidden { display: none !important; }
+
+        /* INPUTS */
+        label { color: var(--gray); font-size: 1.1rem; }
+        
+        input[type="text"], input[type="number"] {
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0 20px 0;
+            background: var(--input-bg);
+            border: 1px solid #555;
+            color: #fff;
+            font-size: 1.5rem;
+            text-align: center;
+            border-radius: 6px;
+            outline: none;
+        }
+        input:focus { border-color: var(--primary-color); }
+
+        /* BUTTONS */
+        .btn {
+            width: 100%;
+            padding: 18px;
+            border: none;
+            font-size: 1.5rem;
+            text-transform: uppercase;
+            cursor: pointer;
+            margin-top: 10px;
+            border-radius: 6px; /* Bordi arrotondati classici */
+            transition: background 0.2s;
+            /* Rimosso clip-path per togliere effetto futuristico */
+        }
+        .btn:active { transform: scale(0.98); }
+        
+        .btn-primary { background-color: var(--primary-color); color: #fff; }
+        .btn-stop { background-color: var(--danger-color); color: #fff; }
+        .btn-log { background-color: #fff; color: #333; }
+        .btn-outline { background: transparent; border: 2px solid var(--gray); color: var(--gray); }
+
+        /* TIMER & STATUS */
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            color: var(--gray);
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #444;
+            padding-bottom: 10px;
+        }
+
+        #timerDisplay {
+            font-size: 5rem;
+            text-align: center;
+            color: var(--text-white);
+            background: #2a2a2a;
+            border: 1px solid #444;
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 6px;
+        }
+
+        /* KEYFRAME LIST */
+        .list-header {
+            margin-top: 20px;
+            color: var(--primary-color);
+            font-size: 1.2rem;
+            text-transform: uppercase;
+            border-bottom: 2px solid var(--primary-color);
+            display: inline-block;
+        }
+
+        .kf-list {
+            list-style: none;
+            padding: 0;
+            margin-top: 15px;
+            max-height: 250px;
+            overflow-y: auto;
+            background: #2a2a2a;
+            border: 1px solid #444;
+            border-radius: 4px;
+        }
+        
+        /* Scrollbar custom (più sobria) */
+        .kf-list::-webkit-scrollbar { width: 8px; }
+        .kf-list::-webkit-scrollbar-thumb { background: #666; border-radius: 4px; }
+
+        .kf-item {
+            padding: 15px;
+            border-bottom: 1px solid #444;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 1.2rem;
+        }
+        .kf-item:last-child { border-bottom: none; }
+        
+        .kf-time {
+            color: var(--primary-color);
+            font-size: 1.4rem;
+            min-width: 80px;
+        }
+        .kf-text {
+            text-align: right;
+            color: #ddd;
+        }
+        
+        .sys-msg {
+            color: var(--gray);
+            font-size: 1rem;
+            justify-content: center;
+            background: #383838;
+            text-transform: uppercase;
+        }
+
+        /* REPORT VIEW SPECIFICS */
+        .report-total {
+            background: #2a2a2a;
+            color: var(--text-white);
+            padding: 20px;
+            text-align: center;
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            border-radius: 6px;
+            border: 1px solid #444;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Match Tracker</h1>
+
+    <div id="setupView">
+        <label>NUMERO DI TEMPI</label>
+        <input type="number" id="inputPeriods" value="2" min="1" max="10">
+        
+        <button class="btn btn-primary" onclick="initMatch()">AVVIA PARTITA</button>
+    </div>
+
+    <div id="matchView" class="hidden">
+        
+        <div class="status-bar">
+            <span id="periodBadge">1° TEMPO</span>
+            <span id="matchStatus">PRONTO</span>
+        </div>
+
+        <div id="timerDisplay">00:00</div>
+
+        <button id="mainActionBtn" class="btn btn-primary" onclick="togglePeriodState()">FISCHIO D'INIZIO</button>
+
+        <div style="margin-top: 30px;">
+            <input type="text" id="kfDesc" placeholder="SCRIVI EVENTO..." autocomplete="off">
+            <button class="btn btn-log" onclick="addKeyframe()">FISSA EVENTO</button>
+        </div>
+
+        <div class="list-header">DIARIO LIVE</div>
+        <ul id="liveList" class="kf-list"></ul>
+        
+        <button class="btn btn-stop" style="margin-top: 30px;" onclick="forceFinish()">TERMINA PARTITA</button>
+    </div>
+
+    <div id="reportView" class="hidden">
+        <h2>REPORT FINALE</h2>
+        
+        <div class="report-total" id="reportHeader"></div>
+
+        <ul id="finalList" class="kf-list" style="max-height: none; height: auto;"></ul>
+
+        <button class="btn btn-primary" style="margin-top: 20px;" onclick="location.reload()">NUOVA PARTITA</button>
+    </div>
+</div>
+
+<script>
+    // VARS
+    let totalPeriods = 2;
+    let currentPeriod = 1;
+    let isPlaying = false; 
+    let isBreak = true;    
+    let timerInterval = null;
+    let totalSeconds = 0;
+    let keyframes = [];
+
+    // DOM
+    const setupView = document.getElementById('setupView');
+    const matchView = document.getElementById('matchView');
+    const reportView = document.getElementById('reportView');
+    
+    const periodBadge = document.getElementById('periodBadge');
+    const matchStatus = document.getElementById('matchStatus');
+    const timerDisplay = document.getElementById('timerDisplay');
+    const mainActionBtn = document.getElementById('mainActionBtn');
+    const liveList = document.getElementById('liveList');
+    const kfInput = document.getElementById('kfDesc');
+
+    // LOGIC
+    function initMatch() {
+        totalPeriods = parseInt(document.getElementById('inputPeriods').value) || 2;
+        setupView.classList.add('hidden');
+        matchView.classList.remove('hidden');
+        updateUI();
+    }
+
+    function togglePeriodState() {
+        if (isBreak) {
+            // START PERIOD (Reset & Start)
+            totalSeconds = 0;
+            updateTimerDisplay();
+            
+            startTimer();
+            isBreak = false;
+            isPlaying = true;
+            addSystemLog(`INIZIO TEMPO ${currentPeriod}`);
+        } else {
+            // END PERIOD
+            stopTimer();
+            isBreak = true;
+            isPlaying = false;
+            addSystemLog(`FINE TEMPO ${currentPeriod} (${timerDisplay.innerText})`);
+            
+            if (currentPeriod < totalPeriods) {
+                currentPeriod++;
+            } else {
+                finishMatch();
+                return;
+            }
+        }
+        updateUI();
+    }
+
+    function startTimer() {
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            totalSeconds++;
+            updateTimerDisplay();
+        }, 1000);
+    }
+
+    function stopTimer() {
+        clearInterval(timerInterval);
+    }
+
+    function updateUI() {
+        periodBadge.innerText = `${currentPeriod}° TEMPO / ${totalPeriods}`;
+        
+        if (isBreak) {
+            matchStatus.innerText = "INTERVALLO";
+            matchStatus.style.color = "var(--danger-color)";
+            mainActionBtn.innerText = `AVVIA ${currentPeriod}° TEMPO`;
+            mainActionBtn.className = "btn btn-primary";
+        } else {
+            matchStatus.innerText = "IN CORSO";
+            matchStatus.style.color = "var(--primary-color)";
+            mainActionBtn.innerText = `TERMINA ${currentPeriod}° TEMPO`;
+            mainActionBtn.className = "btn btn-outline"; 
+        }
+    }
+
+    function updateTimerDisplay() {
+        const m = Math.floor(totalSeconds / 60).toString().padStart(2, '0');
+        const s = (totalSeconds % 60).toString().padStart(2, '0');
+        timerDisplay.innerText = `${m}:${s}`;
+    }
+
+    function addKeyframe() {
+        const text = kfInput.value.trim().toUpperCase(); // Force Uppercase
+        if (!text) return;
+
+        const timeStr = timerDisplay.innerText;
+        
+        const event = {
+            type: 'user',
+            time: timeStr,
+            period: currentPeriod,
+            text: text
+        };
+        keyframes.push(event);
+        renderKeyframe(event, liveList);
+        
+        kfInput.value = '';
+        kfInput.focus();
+    }
+
+    function addSystemLog(msg) {
+        const event = { type: 'system', text: msg };
+        keyframes.push(event);
+        renderKeyframe(event, liveList);
+    }
+
+    function renderKeyframe(kf, listElement) {
+        const li = document.createElement('li');
+        
+        if (kf.type === 'system') {
+            li.className = 'kf-item sys-msg';
+            li.innerHTML = `<span>${kf.text}</span>`;
+        } else {
+            li.className = 'kf-item';
+            li.innerHTML = `
+                <span class="kf-time">${kf.time}</span>
+                <span class="kf-text">${kf.text}</span>
+            `;
+        }
+        
+        listElement.appendChild(li);
+        listElement.scrollTop = listElement.scrollHeight; 
+    }
+
+    kfInput.addEventListener("keypress", function(e) {
+        if (e.key === "Enter") addKeyframe();
+    });
+
+    function forceFinish() {
+        if(confirm("TERMINARE LA PARTITA ADESSO?")) {
+            stopTimer();
+            finishMatch();
+        }
+    }
+
+    function finishMatch() {
+        matchView.classList.add('hidden');
+        reportView.classList.remove('hidden');
+        
+        const finalList = document.getElementById('finalList');
+        finalList.innerHTML = '';
+        
+        // Populate Header
+        const userEvents = keyframes.filter(k => k.type === 'user').length;
+        document.getElementById('reportHeader').innerText = `TOTALE EVENTI REGISTRATI: ${userEvents}`;
+
+        // Populate List
+        keyframes.forEach(kf => {
+            renderKeyframe(kf, finalList);
+        });
+    }
+
+</script>
+
+</body>
+</html>
